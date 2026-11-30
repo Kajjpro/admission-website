@@ -19,6 +19,8 @@ export interface Profile {
   class_rank: string | null;
   rigor_notes: string | null;
   spike_statement: string | null;
+  email_updates: boolean;
+  email_digest: boolean;
 }
 
 export type TaskCategory = "essay" | "testing" | "ec" | "rec" | "general";
@@ -96,6 +98,7 @@ export interface Feedback {
   excerpt_quote: string | null;
   comment: string;
   is_resolved: boolean;
+  parent_id: string | null;
   created_at: string;
   author?: { full_name: string | null; role: Role } | null;
 }
@@ -248,4 +251,50 @@ export interface CounselorLetter {
   due_date: string | null;
   requested_at: string;
   completed_at: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  href: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export type CommentTopic = "profile_review" | "letter";
+
+export interface ThreadComment {
+  id: string;
+  topic: CommentTopic;
+  topic_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  author?: { full_name: string | null; role: Role } | null;
+}
+
+export interface Availability {
+  id: string;
+  counselor_id: string;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  slot_minutes: number;
+  location: string | null;
+}
+
+export interface Meeting {
+  id: string;
+  counselor_id: string;
+  student_id: string;
+  starts_at: string;
+  ends_at: string;
+  topic: string | null;
+  location: string | null;
+  status: "booked" | "cancelled";
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+  created_at: string;
 }

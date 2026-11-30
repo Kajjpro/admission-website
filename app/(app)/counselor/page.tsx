@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, Download, FileText, IdCard, ListTodo, PenLin
 import { requireStaff } from "@/lib/auth";
 import { FLAG_LABELS, getStudentSummaries, type FlagKey } from "@/lib/counselor";
 import { createClient } from "@/lib/supabase/server";
+import { relativeDay, timeLabel } from "@/lib/meetings";
 import { daysUntil, formatDate, formatDateTime } from "@/lib/utils";
 import { Badge, Card, CardHeader, EmptyState, Input, Select, buttonClass } from "@/components/ui";
 
@@ -56,7 +57,18 @@ export default async function CounselorDashboard({ searchParams }: { searchParam
     .neq("status", "done");
   if (!isAdmin) recQuery = recQuery.eq("counselor_id", profile.id);
 
-  const [{ data: students }, { data: essays }, { data: reviews }, { data: letters }, { data: overdue }, { data: toWrite }] = await Promise.all([studentQuery, essayQuery, reviewQuery, lettersQuery, overdueQuery, recQuery]);
+  const bookedQuery = supabase
+    .from("meetings")
+    .select("id, student_id, starts_at, topic, student:profiles!meetings_student_id_fkey(full_name)")
+    .eq("counselor_id", profile.id)
+    .eq("status", "booked")
+    .gt("ends_at", new Date().toISOString())
+    .lt("starts_at", new Date(Date.now() + 7 * 86_400_000).toISOString())
+    .order("starts_at");
+
+  const [{ data: students }, { data: essays }, { data: reviews }, { data: letters }, { data: overdue }, { data: toWrite }, { data: bookedRows }] = await Promise.all([studentQuery, essayQuery, reviewQuery, lettersQuery, overdueQuery, recQuery, bookedQuery]);
+  type BookedRow = { id: string; student_id: string; starts_at: string; topic: string | null; student: { full_name: string | null } | null };
+  const booked = (bookedRows ?? []) as unknown as BookedRow[];
   type ToWriteRow = { id: string; status: string; due_date: string | null; requested_at: string; student: { full_name: string | null } | null };
   const lettersToWrite = (toWrite ?? []) as unknown as ToWriteRow[];
   const summaries = await getStudentSummaries(supabase, students ?? []);
@@ -98,7 +110,7 @@ export default async function CounselorDashboard({ searchParams }: { searchParam
     { label: "Essays waiting", value: essayRows.filter((e) => e.review_status === "submitted").length, icon: FileText },
     { label: "Profiles waiting", value: reviewRows.length, icon: IdCard },
     { label: "Letters to write", value: lettersToWrite.length, icon: PenLine },
-    { label: "Meetings ahead", value: meetings.length, icon: CalendarClock },
+    { label: "Meetings this week", value: meetings.length + booked.length, icon: CalendarClock },
     { label: "Overdue tasks", value: overdueTasks.length, icon: ListTodo },
   ];
 
@@ -147,9 +159,17 @@ export default async function CounselorDashboard({ searchParams }: { searchParam
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Upcoming meetings" />
-            {meetings.length ? (
+            <CardHeader title="Upcoming meetings" action={<Link href="/counselor/meetings" className="text-xs font-medium text-accent">Meetings & hours</Link>} />
+            {meetings.length || booked.length ? (
               <ul className="divide-y divide-line">
+                {booked.map((m) => (
+                  <li key={m.id}>
+                    <Link href="/counselor/meetings" className="block px-5 py-3 hover:bg-slate-50">
+                      <p className="truncate text-sm font-medium">{m.student?.full_name ?? "Student"}{m.topic ? ` · ${m.topic}` : ""}</p>
+                      <p className="text-xs text-accent">{relativeDay(m.starts_at)}, {timeLabel(m.starts_at)}</p>
+                    </Link>
+                  </li>
+                ))}
                 {meetings.map((m) => (
                   <li key={m.id}>
                     <Link href={`/essays/${m.id}/meeting`} className="block px-5 py-3 hover:bg-slate-50">
@@ -160,7 +180,9 @@ export default async function CounselorDashboard({ searchParams }: { searchParam
                 ))}
               </ul>
             ) : (
-              <p className="px-5 py-5 text-sm text-slate-500">No meetings scheduled.</p>
+              <p className="px-5 py-5 text-sm text-slate-500">
+                No meetings this week. <Link href="/counselor/meetings" className="font-medium text-accent">Set your weekly hours</Link> so students can book you.
+              </p>
             )}
           </Card>
           {overdueTasks.length > 0 && (

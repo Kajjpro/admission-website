@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { cn, formatDateTime } from "@/lib/utils";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { SnapshotView } from "@/components/profile/snapshot-view";
+import { getThread } from "@/lib/comments";
+import { Discussion } from "@/components/discussion/discussion";
 import { HonorsEditor, ProfileForm, SendForReview } from "./profile-client";
 
 export const metadata = { title: "My application" };
@@ -43,6 +45,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const latestReviewed = history.find((r) => r.status === "reviewed");
   const pending = history.find((r) => r.status === "submitted");
   const preview = view === "preview";
+  const talkAbout = latestReviewed ?? pending ?? null;
+  const thread = talkAbout ? await getThread(supabase, "profile_review", talkAbout.id) : [];
   const p = profile;
 
   return (
@@ -83,7 +87,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           )}
         </div>
 
-        <div className="space-y-6 lg:sticky lg:top-20 lg:h-fit">
+        <div className="space-y-6">
           <Card>
             <CardHeader title="Completeness" description={`${done} of ${checks.length} · ${Math.round((done / checks.length) * 100)}%`} />
             <div className="px-5 pt-3">
@@ -123,6 +127,19 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 ))}
               </ul>
             </Card>
+          )}
+
+          {talkAbout && (
+            <Discussion
+              topic="profile_review"
+              topicId={talkAbout.id}
+              comments={thread}
+              meId={profile.id}
+              title="Questions about your feedback?"
+              description={`Ask ${talkAbout.counselor?.full_name ?? "your counsellor"} here. They get an email.`}
+              placeholder="e.g. Which activity should I cut to make room?"
+              emptyText="Not sure what a comment means? Ask here."
+            />
           )}
         </div>
       </div>

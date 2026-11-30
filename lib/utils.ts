@@ -33,6 +33,7 @@ export function formatDate(iso: string | null | undefined, opts: Intl.DateTimeFo
 export function formatDateTime(iso: string | null | undefined) {
   if (!iso) return "";
   return new Date(iso).toLocaleString("en-US", {
+    timeZone: "Asia/Ulaanbaatar",
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -48,4 +49,15 @@ export function initials(name: string | null | undefined) {
     .slice(0, 2)
     .map((n) => n[0]!.toUpperCase())
     .join("");
+}
+
+/** "just now", "5 min ago", "3 h ago", "yesterday", then a date. */
+export function timeAgo(iso: string, now = Date.now()) {
+  const mins = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  if (hours < 48) return "yesterday";
+  return formatDate(iso, { year: undefined });
 }

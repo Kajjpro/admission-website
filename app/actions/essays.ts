@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { authedClient } from "@/lib/auth";
+import { queueEmails } from "@/lib/jobs";
 import { ESSAY_TYPES } from "@/lib/constants";
 import { countWords } from "@/lib/utils";
 import type { EssayType, ReviewStatus } from "@/lib/types";
@@ -82,6 +83,7 @@ export async function submitForReview(
   revalidatePath(`/essays/${essayId}`);
   revalidatePath("/dashboard");
   revalidatePath("/counselor");
+  queueEmails();
 }
 
 export async function markEssayStatus(essayId: string, status: Extract<ReviewStatus, "draft" | "completed">) {
@@ -98,6 +100,7 @@ export async function addFeedback(input: {
   submissionId?: string | null;
   paragraphIndex?: number | null;
   excerpt?: string | null;
+  parentId?: string | null;
 }) {
   const { supabase, userId } = await authedClient();
   if (!input.comment.trim()) return { error: "Comment can't be empty." };
@@ -109,8 +112,10 @@ export async function addFeedback(input: {
     submission_id: input.submissionId ?? null,
     paragraph_index: input.paragraphIndex ?? null,
     excerpt_quote: input.excerpt?.trim() || null,
+    parent_id: input.parentId ?? null,
   });
   if (error) return { error: error.message };
+  queueEmails();
 
   revalidatePath(`/essays/${input.essayId}`);
   revalidatePath(`/counselor/essays/${input.essayId}`);
@@ -141,4 +146,5 @@ export async function updateReview(
   revalidatePath(`/essays/${essayId}`);
   revalidatePath("/dashboard");
   revalidatePath("/counselor");
+  queueEmails();
 }

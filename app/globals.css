@@ -38,12 +38,14 @@
   --color-indigo-100: #23274d;
   --color-indigo-200: #30356a;
   --color-indigo-300: #4c53a3;
+  --color-indigo-600: #a5b4fc;
   --color-indigo-700: #aab4ff;
   --color-indigo-800: #c9d0ff;
   --color-indigo-950: #e6e9ff;
 
   --color-emerald-50: #0e261d;
   --color-emerald-200: #1d4a38;
+  --color-emerald-600: #34d399;
   --color-emerald-700: #6ee7b7;
   --color-emerald-800: #a7f3d0;
   --color-emerald-900: #d1fae5;
@@ -51,6 +53,7 @@
   --color-amber-50: #2a2210;
   --color-amber-200: #574418;
   --color-amber-300: #7a5f1f;
+  --color-amber-600: #fbbf24;
   --color-amber-700: #fcd34d;
   --color-amber-800: #fde68a;
   --color-amber-900: #fef3c7;
@@ -64,6 +67,7 @@
 
   --color-sky-50: #0e2331;
   --color-sky-200: #1d4760;
+  --color-sky-600: #38bdf8;
   --color-sky-700: #7dd3fc;
   --color-sky-800: #bae6fd;
   --color-sky-900: #e0f2fe;
@@ -88,6 +92,55 @@
 
 .prose-guide {
   @apply prose prose-slate max-w-none prose-headings:font-serif prose-headings:font-medium prose-h2:text-2xl prose-a:text-accent prose-blockquote:border-l-accent prose-blockquote:font-normal prose-blockquote:not-italic prose-th:text-left;
+}
+
+/*
+ * The typography plugin ships fixed colours that ignore dark mode (dark text on a dark page).
+ * Point every prose colour at the theme tokens instead, which .dark remaps. Unlayered, so it
+ * wins over the plugin's prose-slate values.
+ */
+.prose,
+.prose-guide,
+.prose :where(*),
+.prose-guide :where(*) {
+  /* Also set on descendants: the build pins the slate heading colour onto h1–h6 and th directly. */
+  --tw-prose-body: var(--color-slate-700);
+  --tw-prose-headings: var(--color-navy);
+  --tw-prose-lead: var(--color-slate-600);
+  --tw-prose-links: var(--color-accent);
+  --tw-prose-bold: var(--color-navy);
+  --tw-prose-counters: var(--color-slate-500);
+  --tw-prose-bullets: var(--color-slate-400);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-quotes: var(--color-slate-800);
+  --tw-prose-quote-borders: var(--color-accent);
+  --tw-prose-captions: var(--color-slate-500);
+  --tw-prose-kbd: var(--color-navy);
+  --tw-prose-kbd-shadows: color-mix(in oklab, var(--color-navy) 15%, transparent);
+  --tw-prose-code: var(--color-navy);
+  --tw-prose-pre-code: var(--color-slate-800);
+  --tw-prose-pre-bg: var(--color-slate-100);
+  --tw-prose-th-borders: var(--color-slate-300);
+  --tw-prose-td-borders: var(--color-line);
+}
+.prose :where(code):not(:where(pre *)),
+.prose-guide :where(code):not(:where(pre *)) {
+  background: var(--color-slate-100);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.35em;
+}
+.prose :where(code):not(:where(pre *))::before,
+.prose :where(code):not(:where(pre *))::after,
+.prose-guide :where(code):not(:where(pre *))::before,
+.prose-guide :where(code):not(:where(pre *))::after {
+  content: none;
+}
+.prose :where(mark),
+.prose-guide :where(mark) {
+  background: var(--color-amber-50);
+  color: var(--color-amber-900);
+  border-radius: 0.2rem;
+  padding: 0 0.15em;
 }
 
 /* Printing a brag sheet from inside the app: drop the app chrome. */

@@ -12,6 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <span className="text-sm font-semibold">Admissions Prep</span>
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">{children}</div>
+        <Link href="/privacy" className="text-xs text-slate-400 hover:text-navy">Privacy</Link>
       </div>
 
       <div className="relative hidden overflow-hidden bg-navy text-white lg:flex lg:flex-col lg:justify-between lg:p-14">

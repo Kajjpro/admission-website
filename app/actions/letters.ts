@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { authedClient } from "@/lib/auth";
+import { queueEmails } from "@/lib/jobs";
 import type { LetterStatus } from "@/lib/types";
 
 const refresh = (id?: string) => {
@@ -31,6 +32,7 @@ export async function requestCounselorLetter(form: FormData) {
   });
   if (error) return { error: error.code === "23505" ? "You've already asked for a counsellor letter." : error.message };
   refresh();
+  queueEmails();
 }
 
 export async function updateLetterRequest(id: string, input: { message: string; dueDate: string }) {
@@ -65,4 +67,5 @@ export async function setLetterStatus(id: string, status: LetterStatus) {
   const { error } = await supabase.from("counselor_letters").update({ status }).eq("id", id);
   if (error) return { error: error.message };
   refresh(id);
+  queueEmails();
 }

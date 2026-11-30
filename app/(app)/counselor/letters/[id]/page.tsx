@@ -10,6 +10,8 @@ import { formatDate } from "@/lib/utils";
 import { Badge, Card } from "@/components/ui";
 import { BragDocument } from "@/components/brag/brag-document";
 import type { CounselorLetter } from "@/lib/types";
+import { getThread } from "@/lib/comments";
+import { Discussion } from "@/components/discussion/discussion";
 import { LetterEditor } from "./letter-editor";
 
 export const metadata = { title: "Recommendation letter" };
@@ -23,9 +25,10 @@ export default async function LetterWorkspace({ params }: { params: Promise<{ id
   if (!row) notFound();
   const letter = row as CounselorLetter;
 
-  const [{ data: brag }, { data: body }] = await Promise.all([
+  const [{ data: brag }, { data: body }, thread] = await Promise.all([
     supabase.rpc("brag_sheet_for_student", { student: letter.student_id }),
     supabase.from("counselor_letter_bodies").select("body").eq("letter_id", id).maybeSingle(),
+    getThread(supabase, "letter", id),
   ]);
   if (!brag) notFound();
   const data = brag as BragData;
@@ -58,7 +61,19 @@ export default async function LetterWorkspace({ params }: { params: Promise<{ id
         <div className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
           <BragDocument data={data} />
         </div>
-        <LetterEditor id={id} initial={body?.body ?? ""} status={letter.status} outline={letterOutline(data, { name: me.full_name, email: me.email })} />
+        <div className="space-y-6">
+          <LetterEditor id={id} initial={body?.body ?? ""} status={letter.status} outline={letterOutline(data, { name: me.full_name, email: me.email })} />
+          <Discussion
+            topic="letter"
+            topicId={id}
+            comments={thread}
+            meId={me.id}
+            title="Ask the student"
+            description="Need a detail, a story or a date? Ask here. The student is emailed, can reply, and never sees the letter."
+            placeholder="e.g. Which moment in robotics club are you proudest of, and what did you do?"
+            emptyText="No questions yet."
+          />
+        </div>
       </div>
     </div>
   );

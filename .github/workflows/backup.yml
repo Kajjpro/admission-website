@@ -1,0 +1,53 @@
+name: Nightly backup
+
+# 02:00 in Ulaanbaatar. Run it by hand from the Actions tab any time.
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error::Add SUPABASE_DB_URL and BACKUP_PASSPHRASE in GitHub → Settings → Secrets and variables → Actions. See docs/OPERATIONS.md."
+            exit 1
+          fi
+
+      - name: Install the Postgres 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump and encrypt
+        run: |
+          set -euo pipefail
+          PG=/usr/lib/postgresql/17/bin
+          mkdir backup
+          $PG/pg_dump "$DB_URL" --no-owner --no-privileges --schema=public --schema=private -f backup/app.sql
+          $PG/pg_dump "$DB_URL" --data-only --table=auth.users --table=auth.identities -f backup/auth-users.sql
+          tar czf backup.tgz backup
+          # The repository is public, so the file is encrypted before it is uploaded.
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.tgz -out "backup-$(date -u +%F).tgz.enc" -pass env:PASS
+          echo "SIZE=$(du -h backup-*.tgz.enc | cut -f1)" >> "$GITHUB_ENV"
+          rm -rf backup backup.tgz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_number }}
+          path: backup-*.tgz.enc
+          retention-days: 30
+
+      - name: Record the backup on the Site health page
+        run: /usr/lib/postgresql/17/bin/psql "$DB_URL" -q -c "insert into private.job_runs (job, last_run_at, detail) values ('backup', now(), '${SIZE} encrypted') on conflict (job) do update set last_run_at = excluded.last_run_at, detail = excluded.detail"

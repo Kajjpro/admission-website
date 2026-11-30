@@ -30,7 +30,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Content & users" description="Manage guides and their source attribution, roadmap tasks, university deadlines, and staff roles." />
+      <PageHeader
+        title="Content & users"
+        description="Manage guides and their source attribution, roadmap tasks, university deadlines, and staff roles."
+        action={<Link href="/admin/health" className={buttonClass("secondary")}>Site health</Link>}
+      />
       <div className="mb-5 flex gap-1">
         {TABS.map(([id, label]) => (
           <Link key={id} href={`?tab=${id}`} className={cn("rounded-md px-3 py-1.5 text-sm", tab === id ? "bg-navy text-white" : "text-slate-600 hover:bg-white")}>

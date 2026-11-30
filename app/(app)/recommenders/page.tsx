@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader, buttonClass } from "@/components/ui";
 import { BRAG_QUESTIONS } from "@/lib/brag-sheet";
 import type { CounselorLetter, Recommender, Teacher } from "@/lib/types";
+import { getThread } from "@/lib/comments";
+import { Discussion } from "@/components/discussion/discussion";
 import { CounselorLetterCard } from "./counselor-letter";
 import { BragSheet } from "./brag-sheet";
 import { RecommenderTracker } from "./recommender-tracker";
@@ -23,6 +25,7 @@ export default async function RecommendersPage() {
   ]);
   const answers = (sheet?.answers ?? {}) as Record<string, string>;
   const writer = (counselors ?? []).find((c) => c.id === letter?.counselor_id);
+  const thread = letter ? await getThread(supabase, "letter", letter.id) : [];
 
   return (
     <>
@@ -45,6 +48,19 @@ export default async function RecommendersPage() {
           bragAnswered={BRAG_QUESTIONS.filter((q) => answers[q.id]?.trim()).length}
           bragTotal={BRAG_QUESTIONS.length}
         />
+        {letter && (
+          <Discussion
+            className="mt-4"
+            topic="letter"
+            topicId={letter.id}
+            comments={thread}
+            meId={profile.id}
+            title={`Messages with ${writer?.full_name ?? "your counsellor"}`}
+            description="If your counsellor needs more about you for the letter, their question shows up here and you get an email. You can add something you forgot, too."
+            placeholder="Add a detail you'd like your counsellor to know"
+            emptyText="No messages yet."
+          />
+        )}
       </div>
       <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
         <RecommenderTracker recommenders={(recs ?? []) as Recommender[]} teachers={(teachers ?? []) as Teacher[]} studentName={profile.full_name ?? ""} />

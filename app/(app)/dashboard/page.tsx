@@ -12,6 +12,7 @@ import { Badge, Card, CardHeader } from "@/components/ui";
 import type { CounselorTask, Essay, LetterStatus, RoadmapTask, TaskStatus, University } from "@/lib/types";
 import { getPracticeStats } from "@/lib/practice";
 import { TodayCard } from "@/components/practice/today-card";
+import { relativeDay, timeLabel } from "@/lib/meetings";
 import { RoadmapChecklist } from "./roadmap-checklist";
 import { CounselorTasks } from "./counselor-tasks";
 
@@ -25,7 +26,7 @@ export default async function DashboardPage() {
   const supabase = await createClient();
 
   const recentFeedback = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const [practice, tasks, progress, essays, scores, activities, recs, list, honors, assigned, feedback, letter] = await Promise.all([
+  const [practice, tasks, progress, essays, scores, activities, recs, list, honors, assigned, feedback, letter, booked] = await Promise.all([
     getPracticeStats(supabase, profile.id),
     supabase.from("roadmap_tasks").select("*").eq("grade_level", grade).order("sort_order"),
     supabase.from("user_task_progress").select("task_id, status").eq("user_id", profile.id),
@@ -42,6 +43,8 @@ export default async function DashboardPage() {
     supabase.from("profile_reviews").select("reviewed_at").eq("student_id", profile.id).eq("status", "reviewed")
       .gte("reviewed_at", recentFeedback).order("reviewed_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("counselor_letters").select("status").eq("student_id", profile.id).maybeSingle(),
+    supabase.from("meetings").select("id, starts_at, ends_at, topic, location").eq("student_id", profile.id).eq("status", "booked")
+      .gt("ends_at", new Date().toISOString()).order("starts_at").limit(3),
   ]);
 
   const statusByTask = Object.fromEntries((progress.data ?? []).map((p) => [p.task_id, p.status as TaskStatus]));
@@ -127,9 +130,20 @@ export default async function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Counselor meetings" />
-            {meetings.length ? (
+            <CardHeader title="Meetings" action={<Link href="/meetings" className="text-xs font-medium text-accent">Book a meeting</Link>} />
+            {(booked.data ?? []).length || meetings.length ? (
               <ul className="divide-y divide-line">
+                {(booked.data ?? []).map((m) => (
+                  <li key={m.id}>
+                    <Link href="/meetings" className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
+                      <CalendarClock className="size-4 shrink-0 text-accent" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{relativeDay(m.starts_at)}, {timeLabel(m.starts_at)}</p>
+                        <p className="truncate text-xs text-slate-500">{[m.topic, m.location].filter(Boolean).join(" · ") || "With your counsellor"}</p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
                 {meetings.map((e) => (
                   <li key={e.id}>
                     <Link href={`/essays/${e.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
@@ -138,13 +152,16 @@ export default async function DashboardPage() {
                         <p className="truncate text-sm font-medium">{e.title}</p>
                         <p className="text-xs text-slate-500">{formatDateTime(e.meeting_at)}</p>
                       </div>
-                      <Badge tone="sky" className="ml-auto">In person</Badge>
+                      <Badge tone="sky" className="ml-auto">Essay</Badge>
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="px-5 py-6 text-sm text-slate-500">No meetings scheduled.</p>
+              <div className="px-5 py-5 text-sm text-slate-500">
+                Nothing booked.{" "}
+                <Link href="/meetings" className="font-medium text-accent">Pick a time with your counsellor</Link>
+              </div>
             )}
           </Card>
         </div>

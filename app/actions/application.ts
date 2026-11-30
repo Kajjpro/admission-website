@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { authedClient } from "@/lib/auth";
+import { queueEmails } from "@/lib/jobs";
 import { buildSnapshot, REVIEW_SECTIONS } from "@/lib/application";
 
 const text = (form: FormData, key: string, max = 2000) => String(form.get(key) ?? "").trim().slice(0, max) || null;
@@ -66,6 +67,7 @@ export async function sendProfileForReview(input: { counselorId: string; note: s
   if (error) return { error: error.message };
   revalidatePath("/profile");
   revalidatePath("/counselor");
+  queueEmails();
 }
 
 export async function respondToProfileReview(
@@ -90,4 +92,5 @@ export async function respondToProfileReview(
   revalidatePath(`/counselor/profiles/${id}`);
   revalidatePath("/counselor");
   revalidatePath("/profile");
+  if (input.markReviewed) queueEmails();
 }

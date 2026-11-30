@@ -63,7 +63,7 @@ export function EssayEditor({
   const words = countWords(content);
   const limit = essay.word_limit;
   const over = limit ? words > limit : false;
-  const openComments = feedback.filter((f) => !f.is_resolved).length;
+  const openComments = feedback.filter((f) => !f.parent_id && !f.is_resolved).length;
   const status = REVIEW_STATUS[essay.review_status];
 
   return (

@@ -30,7 +30,7 @@ export default async function MeetingView({
   ]);
   // Paragraph comments are anchored to the version the counselor reviewed, so show that by default.
   const showSubmitted = Boolean(submission) && version !== "current";
-  const feedback = allFeedback.filter((f) => !f.is_resolved && (!showSubmitted || !f.submission_id || f.submission_id === submission!.id));
+  const feedback = allFeedback.filter((f) => !f.parent_id && !f.is_resolved && (!showSubmitted || !f.submission_id || f.submission_id === submission!.id));
   const paragraphs = splitParagraphs(showSubmitted ? submission!.content : essay.content);
   const general = feedback.filter((f) => f.paragraph_index === null);
   const back = essay.user_id === profile.id ? `/essays/${id}` : `/counselor/essays/${id}`;

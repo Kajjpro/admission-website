@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import {
   BookOpen,
   Building2,
+  CalendarDays,
   ChevronsLeft,
   IdCard,
   Compass,
@@ -19,6 +20,7 @@ import {
   Mail,
   PenLine,
   Search,
+  Settings,
   Shield,
   Target,
   Trophy,
@@ -29,6 +31,7 @@ import { cn, initials } from "@/lib/utils";
 import type { Profile, Role } from "@/lib/types";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CommandMenu } from "./command-menu";
+import { NotificationBell } from "./notification-bell";
 
 export interface NavItem {
   href: string;
@@ -41,6 +44,7 @@ const STUDENT_NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
   { href: "/admissions", label: "How admissions works", icon: Compass, group: "Overview" },
   { href: "/profile", label: "My application", icon: IdCard, group: "Overview" },
+  { href: "/meetings", label: "Meetings", icon: CalendarDays, group: "Overview" },
   { href: "/essays", label: "Essay Studio", icon: PenLine, group: "Build" },
   { href: "/activities", label: "Activities", icon: Trophy, group: "Build" },
   { href: "/recommenders", label: "Recommendations", icon: Mail, group: "Build" },
@@ -53,6 +57,7 @@ const STUDENT_NAV: NavItem[] = [
 
 const STAFF_NAV: NavItem[] = [
   { href: "/counselor", label: "Counsellor dashboard", icon: Inbox, group: "Counselling" },
+  { href: "/counselor/meetings", label: "Meetings", icon: CalendarDays, group: "Counselling" },
   { href: "/counselor/letters", label: "Letters to write", icon: PenLine, group: "Counselling" },
   { href: "/counselor/teachers", label: "Teachers", icon: Mail, group: "Counselling" },
   { href: "/admissions", label: "How admissions works", icon: Compass, group: "Explore" },
@@ -79,6 +84,9 @@ function isActive(items: NavItem[], href: string, pathname: string) {
 }
 
 const LABELS: Record<string, string> = {
+  settings: "Settings",
+  meetings: "Meetings",
+  health: "Site health",
   teachers: "Teachers",
   letters: "Letters to write",
   print: "Print",
@@ -193,11 +201,16 @@ export function AppShell({
             )}
           </div>
           <div className={cn("flex", collapsed ? "flex-col" : "items-center justify-between")}>
+            <div className={cn("flex", collapsed && "flex-col")}>
+            <Link href="/settings" title="Settings" className={cn("grid size-8 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-navy", pathname === "/settings" && "bg-slate-100 text-navy")}>
+              <Settings className="size-4" />
+            </Link>
             <form action={signOut}>
               <button type="submit" title="Sign out" className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-navy">
                 <LogOut className="size-4" />
               </button>
             </form>
+            </div>
             <button
               onClick={toggleSidebar}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -214,6 +227,7 @@ export function AppShell({
           <Breadcrumbs pathname={pathname} />
           <div className="ml-auto flex items-center gap-2">
             {profile.role !== "counselor" && <GradeSelect value={gradeView} />}
+            <NotificationBell userId={profile.id} />
             <ThemeToggle />
             <button
               onClick={() => setPaletteOpen(true)}
@@ -226,7 +240,7 @@ export function AppShell({
           </div>
         </header>
 
-        <MobileNav items={nav} pathname={pathname} />
+        <MobileNav items={[...nav, { href: "/settings", label: "Settings", icon: Settings, group: "Account" }]} pathname={pathname} />
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>

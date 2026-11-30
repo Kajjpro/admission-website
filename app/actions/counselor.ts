@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authedClient } from "@/lib/auth";
+import { queueEmails } from "@/lib/jobs";
 import { buildSnapshot } from "@/lib/application";
 
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max) || null;
@@ -23,6 +24,7 @@ export async function assignTask(studentId: string, form: FormData) {
   if (error) return { error: error.message };
   revalidatePath(studentPath(studentId));
   revalidatePath("/counselor");
+  queueEmails();
 }
 
 /** Students tick their own tasks; counsellors can too. */

@@ -8,16 +8,19 @@ import { formatDateTime } from "@/lib/utils";
 import { Badge, Card } from "@/components/ui";
 import { discardDraftReview } from "@/app/actions/counselor";
 import { SnapshotView } from "@/components/profile/snapshot-view";
+import { getThread } from "@/lib/comments";
+import { Discussion } from "@/components/discussion/discussion";
 import { ProfileFeedbackForm } from "./feedback-form";
 
 export const metadata = { title: "Profile review" };
 
 export default async function ProfileReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireStaff();
+  const me = await requireStaff();
   const supabase = await createClient();
   const { data } = await supabase.from("profile_reviews").select("*").eq("id", id).single();
   if (!data) notFound();
+  const thread = await getThread(supabase, "profile_review", id);
 
   const snapshot = data.snapshot as ProfileSnapshot;
   const sections = (data.section_feedback ?? {}) as Partial<Record<ReviewSectionKey, string>>;
@@ -53,8 +56,19 @@ export default async function ProfileReviewPage({ params }: { params: Promise<{ 
           )}
           <SnapshotView snapshot={snapshot} feedback={sections} />
         </div>
-        <div className="lg:sticky lg:top-20 lg:h-fit">
+        <div className="space-y-6">
           <ProfileFeedbackForm id={data.id} overall={data.overall_feedback ?? ""} sections={sections} reviewed={data.status === "reviewed"} draft={data.status === "draft"} />
+          <Discussion
+            topic="profile_review"
+            topicId={data.id}
+            comments={thread}
+            meId={me.id}
+            title="Conversation with the student"
+            description="Questions and replies about this feedback."
+            placeholder="Ask a question or follow up"
+            emptyText={data.status === "draft" ? "The student can reply here once you send your feedback." : "No messages yet. The student can reply to your feedback here."}
+            closedText={data.status === "draft" ? "Send your feedback first. Then you and the student can talk here." : undefined}
+          />
         </div>
       </div>
     </div>
