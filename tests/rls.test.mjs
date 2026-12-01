@@ -28,7 +28,7 @@ const rejects = (uid, sql, re) => assert.rejects(() => as(uid, sql), re);
 before(async () => {
   await db.exec(`
     create role authenticated; create role anon; create schema auth;
-    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, email_confirmed_at timestamptz, confirmation_sent_at timestamptz, created_at timestamptz not null default now());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;`);
   const files = ["schema.sql", "seed_universities.sql", ...readdirSync(new URL("migrations/", root)).filter((f) => f.endsWith(".sql")).sort().map((f) => `migrations/${f}`)];
   for (const f of files) await db.exec(readFileSync(new URL(f, root), "utf8"));
@@ -159,4 +159,15 @@ test("a counsellor sees the name of a student who booked them", async () => {
   for (let d = 1; d <= 7; d++) await as(O, `insert into availability (weekday, start_time, end_time) values (${d}, '14:00', '15:00')`);
   await as(S3, `insert into meetings (counselor_id, student_id, starts_at, ends_at) values ('${O}', '${S3}', ((date_trunc('day', now() at time zone 'Asia/Ulaanbaatar') + interval '2 days 14 hours') at time zone 'Asia/Ulaanbaatar'), now() + interval '3 days')`);
   assert.equal((await as(O, `select full_name from profiles where id = '${S3}'`))[0].full_name, "Uyanga");
+});
+
+test("only admins can see and confirm waiting sign-ups", async () => {
+  await rejects(C, `select admin_confirm_user('${S}')`, /Only admins/);
+  assert.equal((await as(S, `select * from admin_unconfirmed_users()`)).length, 0);
+  await rejects(null, `select * from admin_unconfirmed_users()`, /permission denied/);
+  const A = "66666666-6666-6666-6666-666666666666";
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('${A}', 'a@x.com', '{}', now()); update profiles set role = 'admin' where id = '${A}'`);
+  assert.equal((await as(A, `select * from admin_unconfirmed_users() where id = '${S}'`)).length, 1);
+  assert.equal((await as(A, `select admin_confirm_user('${S}') as ok`))[0].ok, true);
+  assert.equal((await as(A, `select * from admin_unconfirmed_users() where id = '${S}'`)).length, 0);
 });

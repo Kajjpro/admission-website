@@ -31,6 +31,7 @@ const BUTTON: Record<string, string> = {
   meeting_booked: "See meetings",
   meeting_cancelled: "See meetings",
   site_error: "Open site health",
+  signup: "See new sign-ups",
 };
 
 /** Emails every notification that hasn't been emailed yet. Safe to call often. */

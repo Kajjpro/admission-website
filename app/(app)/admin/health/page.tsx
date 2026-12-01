@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { emailConfigured } from "@/lib/email";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
+import { WaitingSignups } from "@/components/admin/waiting-signups";
 import { ClearErrorsButton, TestEmailButton } from "./health-client";
 
 export const metadata = { title: "Site health" };
@@ -74,6 +75,7 @@ export default async function HealthPage() {
       </div>
 
       <div className="space-y-6">
+        <WaitingSignups hideWhenEmpty />
         <Card>
           <ul className="divide-y divide-line">
             {checks.map((c) => (

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Bell, CalendarDays, CheckCheck, ClipboardList, FileText, IdCard, Mail, MessageCircle, PenLine, Settings } from "lucide-react";
+import { AlertTriangle, Bell, CalendarDays, CheckCheck, ClipboardList, FileText, IdCard, Mail, MessageCircle, PenLine, Settings, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn, timeAgo } from "@/lib/utils";
 import type { AppNotification } from "@/lib/types";
@@ -23,6 +23,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   meeting_booked: CalendarDays,
   meeting_cancelled: CalendarDays,
   site_error: AlertTriangle,
+  signup: UserPlus,
 };
 
 export function NotificationBell({ userId }: { userId: string }) {

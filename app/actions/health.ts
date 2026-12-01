@@ -24,3 +24,12 @@ export async function clearErrors() {
   await supabase.from("error_events").delete().lt("created_at", new Date(Date.now() + 60_000).toISOString());
   revalidatePath("/admin/health");
 }
+
+export async function confirmSignup(userId: string) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_confirm_user", { target: userId });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/health");
+  revalidatePath("/admin");
+}

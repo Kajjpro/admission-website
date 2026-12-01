@@ -6,6 +6,7 @@ import { rankBand } from "@/lib/universities";
 import { cn, formatDate } from "@/lib/utils";
 import { Badge, Card, PageHeader, buttonClass } from "@/components/ui";
 import { SourceBadge } from "@/components/source-badge";
+import { WaitingSignups } from "@/components/admin/waiting-signups";
 import type { Guide, Profile, RoadmapTask, University } from "@/lib/types";
 import { DeleteButton, InviteForm, ResultForm, QuestionGenerator, QuestionImporter, TaskForm, UserRow } from "./admin-client";
 import { SAT_TAXONOMY, type Section } from "@/lib/sat";
@@ -46,7 +47,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {tab === "tasks" && <TasksTab supabase={supabase} />}
       {tab === "questions" && <QuestionsTab supabase={supabase} />}
       {tab === "universities" && <UniversitiesTab supabase={supabase} />}
-      {tab === "users" && <UsersTab supabase={supabase} />}
+      {tab === "users" && (
+        <div className="space-y-6">
+          <WaitingSignups />
+          <UsersTab supabase={supabase} />
+        </div>
+      )}
       {tab === "results" && <ResultsTab supabase={supabase} />}
     </>
   );
