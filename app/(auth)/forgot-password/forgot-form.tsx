@@ -31,7 +31,7 @@ export function ForgotForm() {
       </p>
       {sent ? (
         <p className="mt-6 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          If that email has an account, a link is on its way. Open it on this device.
+          If that email has an account, a link is on its way. Check your spam folder if it hasn't arrived in a few minutes.
         </p>
       ) : (
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
